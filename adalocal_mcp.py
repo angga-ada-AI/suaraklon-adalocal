@@ -20,7 +20,9 @@ from pathlib import Path
 
 FOLDER_APP = Path(__file__).resolve().parent
 PORT = 7862
-JEDA_KALIMAT = 0.28          # detik hening antar-kalimat saat teks dipecah
+JEDA_KALIMAT = 0.12          # detik hening antar-kalimat (owner 23 Des: ritme 0,28 dtk terasa terputus)
+# Varian D dipilih owner 23 Des ("ini bagus"): arahan gaya di SETIAP kalimat → tempo lebih cepat & nada antusias. "tanpa" = matikan.
+GAYA_BAWAAN = "(tempo agak cepat, nada antusias seperti kreator video)"
 MAKS_HURUF = 6000
 TANPA_JENDELA = 0x08000000 if sys.platform == "win32" else 0
 DETACHED = 0x00000008 if sys.platform == "win32" else 0
@@ -75,6 +77,8 @@ def buat_suara(teks, keluar, acuan=None, transkrip=None, ultimate=False, gaya=""
         raise ValueError(f"teks kosong atau lebih dari {MAKS_HURUF} huruf")
     if ultimate and not transkrip:
         raise ValueError("mode ultimate butuh transkrip acuan (teks yang diucapkan di rekaman acuan)")
+    # arahan gaya hanya utk mode biasa: di mode ultimate arahan berbahasa Inggris terbukti ikut TERBACA (uji 23 Des, varian C)
+    gaya = "" if (ultimate or str(gaya).strip().lower() == "tanpa") else (str(gaya).strip() or GAYA_BAWAAN)
     with _kunci:
         m = muat_model()
         t0 = time.time()
@@ -82,7 +86,7 @@ def buat_suara(teks, keluar, acuan=None, transkrip=None, ultimate=False, gaya=""
         potong = []
         kal = pecah_kalimat(teks)
         for i, k in enumerate(kal):
-            arg = {"text": (gaya + k) if (gaya and i == 0) else k}
+            arg = {"text": (gaya + k) if gaya else k}
             if acuan:
                 arg["reference_wav_path"] = str(acuan)
                 if ultimate:
@@ -194,7 +198,7 @@ ALAT = [
          "teks": {"type": "string", "description": "teks yang diucapkan (≤ 6000 huruf)"},
          "suara": {"type": "string", "description": "nama suara acuan tersimpan (suara_acuan_daftar)"},
          "mode": {"type": "string", "enum": ["biasa", "ultimate"], "description": "ultimate = lebih mirip, butuh transkrip acuan"},
-         "gaya": {"type": "string", "description": "opsional, arahan gaya di awal, mis. '(sedikit lebih cepat, ceria)'"},
+         "gaya": {"type": "string", "description": "opsional (mode biasa): arahan gaya tiap kalimat, mis. '(tenang, pelan)'. Bawaan: tempo agak cepat, nada antusias. 'tanpa' = tanpa arahan"},
          "nama_berkas": {"type": "string", "description": "opsional, nama berkas hasil (tanpa ekstensi)"}},
          "required": ["teks", "suara"]}},
     {"name": "suara_klon_status", "description": "Status pekerjaan suara_klon_buat terakhir (atau `pekerjaan`): berjalan/selesai/gagal + jalur hasil.",
